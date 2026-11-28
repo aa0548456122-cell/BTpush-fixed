@@ -1051,7 +1051,7 @@ namespace Pushim
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BTPush/" + Program.Version;
-            r.Timeout = 30000; r.ReadWriteTimeout = 30000;
+            r.Timeout = 120000; r.ReadWriteTimeout = 120000;
             using (var resp = (HttpWebResponse)r.GetResponse())
             {
                 string ct = resp.ContentType ?? "";
