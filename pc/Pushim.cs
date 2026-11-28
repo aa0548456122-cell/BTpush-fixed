@@ -1762,7 +1762,7 @@ namespace Pushim
             Font = Theme.F(10, false);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
-            ClientSize = new Size(470, 596);
+            ClientSize = new Size(470, 627);
             StartPosition = FormStartPosition.CenterScreen;
             using (var b = Theme.Logo(64, null)) Icon = Theme.IconOf(b);
 
@@ -1787,10 +1787,10 @@ namespace Pushim
             Controls.Add(c1);
 
             // כרטיס מקורות
-            var c2 = new CardPanel { Location = new Point(16, 208), Size = new Size(438, 140) };
+            var c2 = new CardPanel { Location = new Point(16, 208), Size = new Size(438, 171) };
             Put(c2, new RText("מקורות  ·  מפעילים ומכבים בהגדרות שבנגן", Theme.F(9.5f, true), Theme.Sub), 20, 12, 400, 22);
-            string[] names = { "הגיזרה", "אותנטי", "התראות המחשב" };
-            for (int i = 0; i < 3; i++)
+            string[] names = { "הגיזרה", "אותנטי", "ינון מגל", "התראות המחשב" };
+            for (int i = 0; i < 4; i++)
             {
                 int y = 42 + i * 31;
                 srcDot[i] = new Dot();
@@ -1801,12 +1801,12 @@ namespace Pushim
             }
             Controls.Add(c2);
 
-            var test = new FlatBtn("שליחת התראת בדיקה לנגן", true) { Location = new Point(16, 358), Size = new Size(438, 40) };
+            var test = new FlatBtn("שליחת התראת בדיקה לנגן", true) { Location = new Point(16, 389), Size = new Size(438, 40) };
             test.Click += (s, e) => { core.SendTest(); if (!core.Connected) core.Log("הנגן לא מחובר — הבדיקה תישלח כשיתחבר"); };
             Controls.Add(test);
 
             // כרטיס פעילות
-            var c3 = new CardPanel { Location = new Point(16, 408), Size = new Size(438, 148) };
+            var c3 = new CardPanel { Location = new Point(16, 439), Size = new Size(438, 148) };
             Put(c3, new RText("פעילות אחרונה", Theme.F(9.5f, true), Theme.Sub), 20, 10, 400, 22);
             logBox.BorderStyle = BorderStyle.None;
             logBox.ForeColor = Theme.Text; logBox.BackColor = Theme.Card;
@@ -1817,7 +1817,7 @@ namespace Pushim
 
             autoStart.Text = "להפעיל את ביטיפוש אוטומטית עם Windows";
             autoStart.AutoSize = true;
-            autoStart.Location = new Point(20, 566);
+            autoStart.Location = new Point(20, 597);
             autoStart.ForeColor = Theme.Text; autoStart.BackColor = Theme.Bg;
             autoStart.Checked = AutoStart.IsOn();
             autoStart.CheckedChanged += (s, e) => { if (!syncing) AutoStart.Set(autoStart.Checked); };
@@ -1873,10 +1873,10 @@ namespace Pushim
             int q = core.QueueCount;
             statusSub.Text = "נשלחו היום: " + core.SentToday + (q > 0 ? "   ·   ממתינים לשליחה: " + q : "");
 
-            bool[] on = { core.St.SrcHagizra, core.St.SrcAuthenti, core.St.SrcPc };
-            string[] keys = { "hagizra", "authenti", "pc" };
-            Color[] colors = { Theme.Hagizra, Theme.Authenti, Theme.Pc };
-            for (int i = 0; i < 3; i++)
+            bool[] on = { core.St.SrcHagizra, core.St.SrcAuthenti, core.St.SrcAuthenti, core.St.SrcPc };
+            string[] keys = { "hagizra", "authenti", "yinon", "pc" };
+            Color[] colors = { Theme.Hagizra, Theme.Authenti, Theme.Authenti, Theme.Pc };
+            for (int i = 0; i < 4; i++)
             {
                 string err = null;
                 lock (core.SourceError) if (core.SourceError.ContainsKey(keys[i])) err = core.SourceError[keys[i]];
@@ -1887,7 +1887,7 @@ namespace Pushim
                 if (!on[i]) s = "כבוי";
                 else if (err != null) s = "אין גישה לאתר כרגע";
                 else s = "פעיל" + (has ? "  ·  אחרון ב-" + last.ToString("HH:mm") : "");
-                if (i == 2 && on[i] && core.St.AppsOff.Count > 0) s += "  ·  " + core.St.AppsOff.Count + " תוכנות מושתקות";
+                if (i == 3 && on[i] && core.St.AppsOff.Count > 0) s += "  ·  " + core.St.AppsOff.Count + " תוכנות מושתקות";
                 srcState[i].Text = s;
                 srcDot[i].Color = on[i] ? (err != null ? Theme.Amber : colors[i]) : Theme.Gray;
             }
