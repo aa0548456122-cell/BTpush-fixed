@@ -823,7 +823,7 @@ namespace Pushim
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pushim/" + Program.Version;
             r.Accept = "application/json, */*";
-            r.Timeout = 60000; r.ReadWriteTimeout = 60000;
+            r.Timeout = 180000; r.ReadWriteTimeout = 180000;
             r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             using (var resp = r.GetResponse())
             using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
