@@ -26,5 +26,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BTPush-PC-yinon
-          path: BTPush-PC-fixed.zip
+          path: BTPush-PC-yinon.zip
           if-no-files-found: error
