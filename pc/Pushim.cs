@@ -941,7 +941,13 @@ namespace Pushim
             }
             if (last < 0) { last = max; return; }
             last = max;
-            found.Sort((x, y) => string.CompareOrdinal(x.Id, y.Id));
+            found.Sort((x, y) =>
+            {
+                long xi = 0, yi = 0;
+                long.TryParse(x.Id.Substring(1), out xi);
+                long.TryParse(y.Id.Substring(1), out yi);
+                return xi.CompareTo(yi);
+            });
             foreach (var item in found) Enqueue(item);
         }
 
