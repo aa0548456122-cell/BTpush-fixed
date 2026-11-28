@@ -129,12 +129,55 @@ namespace Pushim
                     MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading);
                 return;
             }
-            var core = new Core();
-            core.Start();
-            var app = new TrayApp(core, !HasArg(args, "/tray"), showEvent);
-            Application.Run(app);
-            core.Stop();
-            GC.KeepAlive(mutex);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => ShowStartupError(e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                var ex = e.ExceptionObject as Exception;
+                if (ex != null) WriteStartupError(ex);
+            };
+            try
+            {
+                var core = new Core();
+                core.Start();
+                var app = new TrayApp(core, !HasArg(args, "/tray"), showEvent);
+                Application.Run(app);
+                core.Stop();
+                GC.KeepAlive(mutex);
+            }
+            catch (Exception ex)
+            {
+                WriteStartupError(ex);
+                ShowStartupError(ex);
+            }
+        }
+
+ 
+        static string ErrorLogPath
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "BTPush-error.txt"); }
+        }
+
+        static void WriteStartupError(Exception ex)
+        {
+            try
+            {
+                File.WriteAllText(ErrorLogPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") +
+                    Environment.NewLine + ex.ToString(), Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        static void ShowStartupError(Exception ex)
+        {
+            WriteStartupError(ex);
+            try
+            {
+                MessageBox.Show("ביטיפוש לא הצליח להיפתח. נוצר קובץ אבחון על שולחן העבודה בשם BTPush-error.txt.\n\n" +
+                    ex.Message, "שגיאה בהפעלת ביטיפוש", MessageBoxButtons.OK, MessageBoxIcon.Error,
+                    MessageBoxDefaultButton.Button1, MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading);
+            }
+            catch { }
         }
 
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
