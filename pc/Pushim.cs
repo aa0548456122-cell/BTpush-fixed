@@ -787,7 +787,7 @@ namespace Pushim
 
         void NewsLoop()
         {
-            long hgLast = -1, auLast = -1;
+            long hgLast = -1, auLast = -1, yinonLast = -1;
             DateTime chFetched = DateTime.MinValue;
             while (running)
             {
@@ -795,6 +795,7 @@ namespace Pushim
                 lock (stLock) { h = St.SrcHagizra; a = St.SrcAuthenti; iv = St.Interval; }
                 if (h) Guard("hagizra", () => PollHagizra(ref hgLast)); else hgLast = -1;
                 if (a) Guard("authenti", () => PollAuthenti(ref auLast)); else auLast = -1;
+                if (a) Guard("yinon", () => PollYinon(ref yinonLast)); else yinonLast = -1;
                 if ((DateTime.UtcNow - chFetched).TotalMinutes > 60)
                 {
                     try { FetchChannels(); chFetched = DateTime.UtcNow; } catch { chFetched = DateTime.UtcNow.AddMinutes(-55); }
@@ -814,7 +815,7 @@ namespace Pushim
             {
                 bool first;
                 lock (SourceError) { first = !SourceError.ContainsKey(src); SourceError[src] = e.Message; }
-                if (first) Log((src == "hagizra" ? "הגיזרה" : "אותנטי") + ": אין גישה לאתר (" + e.Message + ")");
+                if (first) Log((src == "hagizra" ? "הגיזרה" : src == "yinon" ? "ינון מגל" : "אותנטי") + ": אין גישה לאתר (" + e.Message + ")");
             }
         }
 
@@ -896,6 +897,52 @@ namespace Pushim
                     time = (long)(ts.ToUniversalTime() - new DateTime(1970, 1, 1)).TotalMilliseconds;
                 Enqueue(new Item { Id = "a" + Json.Long(m, "id"), Src = "authenti", Sub = ch, Title = "", Text = text, Time = time, Img = aimg });
             }
+        }
+
+        // ---------------- ערוץ טלגרם ציבורי: ינון מגל
+        // קורא את תצוגת האינטרנט הציבורית בלבד; אין צורך בחשבון טלגרם.
+        void PollYinon(ref long last)
+        {
+            var req = (HttpWebRequest)WebRequest.Create("https://t.me/s/yinonews");
+            req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pushim/" + Program.Version;
+            req.Accept = "text/html,application/xhtml+xml";
+            req.Timeout = 60000; req.ReadWriteTimeout = 60000;
+            req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            string html;
+            using (var resp = req.GetResponse())
+            using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                html = sr.ReadToEnd();
+
+            var found = new List<Item>();
+            long max = last;
+            var matches = Regex.Matches(html,
+                @"data-post=""yinonews/(\d+)""[\s\S]*?class=""tgme_widget_message_text[^""]*""[^>]*>([\s\S]*?)</div>",
+                RegexOptions.IgnoreCase);
+            foreach (Match m in matches)
+            {
+                long id;
+                if (!long.TryParse(m.Groups[1].Value, out id)) continue;
+                if (id > max) max = id;
+                if (last < 0 || id <= last) continue;
+                string body = Regex.Replace(m.Groups[2].Value, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
+                body = Regex.Replace(body, @"<[^>]+>", " ");
+                body = System.Net.WebUtility.HtmlDecode(body);
+                body = Regex.Replace(body, @"[ \t\r\f\v]+", " ");
+                body = Regex.Replace(body, @"\n\s+", "\n").Trim();
+                if (body.Length == 0 || body == "°תוכן שיווקי" || body == "תוכן שיווקי") continue;
+                long time = NowMs();
+                Match tm = Regex.Match(html.Substring(m.Index), @"<time[^>]+datetime=""([^""]+)""", RegexOptions.IgnoreCase);
+                DateTime dt;
+                if (tm.Success && DateTime.TryParse(tm.Groups[1].Value, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out dt))
+                    time = (long)(dt - new DateTime(1970, 1, 1)).TotalMilliseconds;
+                found.Add(new Item { Id = "y" + id, Src = "yinon", Sub = "ינון מגל",
+                    Title = "", Text = body, Time = time });
+            }
+            if (last < 0) { last = max; return; }
+            last = max;
+            found.Sort((x, y) => string.CompareOrdinal(x.Id, y.Id));
+            foreach (var item in found) Enqueue(item);
         }
 
         void FetchChannels()
