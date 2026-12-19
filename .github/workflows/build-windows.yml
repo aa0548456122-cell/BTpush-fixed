@@ -1,7 +1,12 @@
 name: Build BTPush for Windows
 
 on:
-  # Windows build is manual only; this project request targets Android.
+  push:
+    branches: [main]
+    paths:
+      - "pc/**"
+      - "store/logo.ps1"
+      - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
 permissions:
