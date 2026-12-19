@@ -156,29 +156,19 @@ namespace Pushim
 
         public static Dictionary<string, object> Obj(object o) { return o as Dictionary<string, object>; }
         public static object[] Arr(object o) { return o as object[]; }
-        public static object Get(Dictionary<string, object> d, params string[] keys)
+        public static string Str(Dictionary<string, object> d, string k)
         {
-            if (d == null) return null;
-            foreach (string k in keys) { object v; if (d.TryGetValue(k, out v) && v != null) return v; }
-            return null;
+            object v; if (d == null || !d.TryGetValue(k, out v) || v == null) return "";
+            return Convert.ToString(v, CultureInfo.InvariantCulture);
         }
-        public static string Str(Dictionary<string, object> d, string k) { return Str(d, new string[] { k }); }
-        public static string Str(Dictionary<string, object> d, string k1, string k2) { return Str(d, new string[] { k1, k2 }); }
-        static string Str(Dictionary<string, object> d, string[] keys)
+        public static long Long(Dictionary<string, object> d, string k)
         {
-            object v = Get(d, keys); return v == null ? "" : Convert.ToString(v, CultureInfo.InvariantCulture);
-        }
-        public static long Long(Dictionary<string, object> d, string k) { return Long(d, new string[] { k }); }
-        public static long Long(Dictionary<string, object> d, string k1, string k2) { return Long(d, new string[] { k1, k2 }); }
-        static long Long(Dictionary<string, object> d, string[] keys)
-        {
-            object v = Get(d, keys); if (v == null) return 0;
+            object v; if (d == null || !d.TryGetValue(k, out v) || v == null) return 0;
             try { return Convert.ToInt64(v, CultureInfo.InvariantCulture); } catch { return 0; }
         }
-        public static bool Bool(Dictionary<string, object> d, string k, bool def) { return Bool(d, def, k); }
-        public static bool Bool(Dictionary<string, object> d, bool def, params string[] keys)
+        public static bool Bool(Dictionary<string, object> d, string k, bool def)
         {
-            object v = Get(d, keys); if (v == null) return def;
+            object v; if (d == null || !d.TryGetValue(k, out v) || v == null) return def;
             if (v is bool) return (bool)v;
             try { return Convert.ToInt64(v, CultureInfo.InvariantCulture) != 0; } catch { return def; }
         }
@@ -717,7 +707,7 @@ namespace Pushim
             else if (t == "backfill")
             {
                 string chat = Json.Str(d, "chat");
-                int hours = (int)Math.Max(1, Math.Min(72, Json.Long(d, "hours")));
+                int hours = (int)Math.Max(1, Math.Min(168, Json.Long(d, "hours")));
                 var th = new Thread(() => Backfill(chat, hours)) { IsBackground = true, Name = "backfill" };
                 th.Start();
             }
@@ -823,7 +813,7 @@ namespace Pushim
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pushim/" + Program.Version;
             r.Accept = "application/json, */*";
-            r.Timeout = 180000; r.ReadWriteTimeout = 180000;
+            r.Timeout = 20000; r.ReadWriteTimeout = 20000;
             r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             using (var resp = r.GetResponse())
             using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -833,14 +823,14 @@ namespace Pushim
         void PollHagizra(ref long last)
         {
             var root = Json.Obj(Json.Parse(Http("https://hagizra.news/api/v3/messages")));
-            var msgs = Json.Arr(Json.Get(root, "messages", "הודעות"));
+            var msgs = Json.Arr(root == null ? null : (root.ContainsKey("messages") ? root["messages"] : null));
             if (msgs == null) throw new Exception("תשובה לא צפויה");
             long max = last;
             var fresh = new List<Dictionary<string, object>>();
             foreach (var o in msgs)
             {
                 var m = Json.Obj(o); if (m == null) continue;
-                long id = Json.Long(m, "id", "מזהה");
+                long id = Json.Long(m, "id");
                 if (id > max) max = id;
                 if (last >= 0 && id > last) fresh.Add(m);
             }
@@ -884,15 +874,15 @@ namespace Pushim
             lock (stLock) off = new HashSet<string>(St.ChannelsOff);
             foreach (var m in fresh)
             {
-                if (Json.Bool(m, false, "admin_only", "רק_מנהל")) continue;
-                string ch = Json.Str(m, "source", "מקור");
+                if (Json.Bool(m, "admin_only", false)) continue;
+                string ch = Json.Str(m, "source");
                 if (off.Contains(ch)) continue;
-                string text = Clean.Plain(Json.Str(m, "description", "תיאור"));
-                string aimg = Json.Str(m, "image_url", "כתובת_תמונה");
+                string text = Clean.Plain(Json.Str(m, "description"));
+                string aimg = Json.Str(m, "image_url");
                 if (text.Length == 0 && aimg.Length == 0) continue;
                 long time = NowMs();
                 DateTime ts;
-                if (DateTime.TryParseExact(Json.Str(m, "created_at", "נוצר_ב"), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out ts))
+                if (DateTime.TryParseExact(Json.Str(m, "created_at"), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out ts))
                     time = (long)(ts.ToUniversalTime() - new DateTime(1970, 1, 1)).TotalMilliseconds;
                 Enqueue(new Item { Id = "a" + Json.Long(m, "id"), Src = "authenti", Sub = ch, Title = "", Text = text, Time = time, Img = aimg });
             }
@@ -901,7 +891,7 @@ namespace Pushim
         void FetchChannels()
         {
             var root = Json.Obj(Json.Parse(Http("https://authenti.newsupdates.click/api/get_channels_optimized.php")));
-            var arr = Json.Arr(Json.Get(root, "channels", "ערוצים"));
+            var arr = Json.Arr(root == null ? null : (root.ContainsKey("channels") ? root["channels"] : null));
             if (arr == null) return;
             var names = new List<string>();
             foreach (var o in arr)
@@ -998,7 +988,7 @@ namespace Pushim
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BTPush/" + Program.Version;
-            r.Timeout = 180000; r.ReadWriteTimeout = 180000;
+            r.Timeout = 30000; r.ReadWriteTimeout = 30000;
             using (var resp = (HttpWebResponse)r.GetResponse())
             {
                 string ct = resp.ContentType ?? "";
@@ -1061,7 +1051,7 @@ namespace Pushim
         {
             var list = new List<Item>();
             long offset = 0;
-            for (int page = 0; page < 40; page++)
+            for (int page = 0; page < 100; page++)
             {
                 string url = "https://hagizra.news/api/v3/messages?limit=50" + (offset > 0 ? "&offset=" + offset + "&direction=older" : "");
                 var root = Json.Obj(Json.Parse(Http(url)));
