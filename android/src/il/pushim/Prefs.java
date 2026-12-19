@@ -13,8 +13,8 @@ import java.util.Set;
 
 /** ההגדרות של האפליקציה. */
 final class Prefs {
-    static final int[] KEEP_HOURS = {1, 6, 24, 72, 168, 720, 0};
-    static final String[] KEEP_NAMES = {"שעה", "6 שעות", "יום", "3 ימים", "שבוע", "חודש", "ללא הגבלה"};
+    static final int[] KEEP_HOURS = {0};
+    static final String[] KEEP_NAMES = {"ללא הגבלה"};
     static final int[] INTERVALS = {10, 15, 20, 30, 60};
     static final String[] INTERVAL_NAMES = {"כל 10 שניות", "כל 15 שניות", "כל 20 שניות", "כל 30 שניות", "כל דקה"};
 
@@ -25,11 +25,11 @@ final class Prefs {
     static boolean src(Context c, String s) { return sp(c).getBoolean("src_" + s, true); }
     static void setSrc(Context c, String s, boolean on) { sp(c).edit().putBoolean("src_" + s, on).apply(); }
 
-    static boolean save(Context c) { return sp(c).getBoolean("save", true); }
-    static void setSave(Context c, boolean on) { sp(c).edit().putBoolean("save", on).apply(); }
+    static boolean save(Context c) { return true; }
+    static void setSave(Context c, boolean on) { sp(c).edit().putBoolean("save", true).apply(); }
 
-    static int keepHours(Context c) { return sp(c).getInt("keep_hours", 0); }
-    static void setKeepHours(Context c, int h) { sp(c).edit().putInt("keep_hours", h).apply(); }
+    static int keepHours(Context c) { return 0; }
+    static void setKeepHours(Context c, int h) { sp(c).edit().putInt("keep_hours", 0).apply(); }
 
     static int interval(Context c) { return sp(c).getInt("interval", 15); }
     static void setInterval(Context c, int s) { sp(c).edit().putInt("interval", s).apply(); }
