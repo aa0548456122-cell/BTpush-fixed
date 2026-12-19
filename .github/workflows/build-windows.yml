@@ -1,8 +1,7 @@
 name: Build BTPush for Windows
 
 on:
-  push:
-    branches: [main]
+  # Windows build is manual only; this project request targets Android.
   workflow_dispatch:
 
 permissions:
