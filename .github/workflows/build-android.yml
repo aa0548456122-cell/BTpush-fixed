@@ -1,0 +1,107 @@
+name: Build BTPush Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Generate launcher and notification icons
+        run: python3 android/generate_icons.py
+
+      - name: Compile resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          mkdir -p build/classes build/dex build/gen
+          "$BT/aapt2" compile --dir android/res -o build/res.zip
+          "$BT/aapt2" link -I "$ANDROID_HOME/platforms/android-34/android.jar" \
+            --manifest android/AndroidManifest.xml --java build/gen \
+            -o build/base.apk build/res.zip
+
+      - name: Compile Java and package DEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          mapfile -t SOURCES < <(find android/src build/gen -name '*.java' -print)
+          javac -encoding UTF-8 --release 8 -cp "$JAR" -d build/classes "${SOURCES[@]}"
+          mapfile -t CLASSES < <(find build/classes -name '*.class' -print)
+          "$BT/d8" --lib "$JAR" --min-api 19 --release --output build/dex "${CLASSES[@]}"
+          jar uf build/base.apk -C build/dex classes.dex
+          "$BT/zipalign" -f 4 build/base.apk build/aligned.apk
+
+      - name: Sign APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          if [[ -n "${KEYSTORE_B64:-}" && -n "${KEYSTORE_PASSWORD:-}" && -n "${KEY_ALIAS:-}" ]]; then
+            echo "$KEYSTORE_B64" | base64 --decode > build/release.keystore
+            STORE_PASS="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            APK_NAME="BTPush-Android.apk"
+            SIGNING_MODE="existing-keystore"
+          else
+            keytool -genkeypair -v -keystore build/temporary-debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            STORE_PASS=android
+            ALIAS=androiddebugkey
+            KEY_PASS=android
+            APK_NAME="BTPush-Android-DEBUG-NEW-INSTALL.apk"
+            SIGNING_MODE="temporary-debug-key"
+          fi
+          "$BT/apksigner" sign --ks "${KEYSTORE_B64:+build/release.keystore}" \
+            --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KEY_PASS" \
+            --ks-key-alias "$ALIAS" --out "build/$APK_NAME" build/aligned.apk
+          "$BT/apksigner" verify --verbose "build/$APK_NAME"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "SIGNING_MODE=$SIGNING_MODE" >> "$GITHUB_ENV"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BTPush-Android
+          path: build/${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Report signing mode
+        run: |
+          echo "APK: $APK_NAME"
+          echo "Signing mode: $SIGNING_MODE"
+          if [[ "$SIGNING_MODE" == "temporary-debug-key" ]]; then
+            echo "::warning::This APK is signed with a temporary key and cannot update an existing installation. Do not uninstall the existing app until a matching signing key is configured."
+          fi
