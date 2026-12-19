@@ -26,10 +26,13 @@ jobs:
       - name: Configure preinstalled Android SDK
         shell: bash
         run: |
+          set -euo pipefail
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
-          yes | /usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager --licenses >/dev/null || true
-          /usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          test -f /usr/local/lib/android/sdk/platforms/android-34/android.jar
+          test -x /usr/local/lib/android/sdk/build-tools/34.0.0/aapt2
+          echo "Android SDK platform 34 and build-tools 34.0.0 are available."
 
       - name: Install icon generator dependency
         run: python3 -m pip install --user Pillow
