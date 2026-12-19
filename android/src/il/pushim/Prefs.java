@@ -28,7 +28,7 @@ final class Prefs {
     static boolean save(Context c) { return sp(c).getBoolean("save", true); }
     static void setSave(Context c, boolean on) { sp(c).edit().putBoolean("save", on).apply(); }
 
-    static int keepHours(Context c) { return sp(c).getInt("keep_hours", 72); }
+    static int keepHours(Context c) { return sp(c).getInt("keep_hours", 168); }
     static void setKeepHours(Context c, int h) { sp(c).edit().putInt("keep_hours", h).apply(); }
 
     static int interval(Context c) { return sp(c).getInt("interval", 15); }
