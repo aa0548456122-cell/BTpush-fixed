@@ -29,6 +29,9 @@ jobs:
       - name: Install Android build tools
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
+      - name: Install icon generator dependency
+        run: python3 -m pip install --user Pillow
+
       - name: Generate launcher and notification icons
         run: python3 android/generate_icons.py
 
@@ -71,6 +74,7 @@ jobs:
             STORE_PASS="$KEYSTORE_PASSWORD"
             ALIAS="$KEY_ALIAS"
             KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            KEYSTORE_PATH="build/release.keystore"
             APK_NAME="BTPush-Android.apk"
             SIGNING_MODE="existing-keystore"
           else
@@ -78,13 +82,14 @@ jobs:
               -storepass android -keypass android -alias androiddebugkey \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
+            KEYSTORE_PATH="build/temporary-debug.keystore"
             STORE_PASS=android
             ALIAS=androiddebugkey
             KEY_PASS=android
             APK_NAME="BTPush-Android-DEBUG-NEW-INSTALL.apk"
             SIGNING_MODE="temporary-debug-key"
           fi
-          "$BT/apksigner" sign --ks "${KEYSTORE_B64:+build/release.keystore}" \
+          "$BT/apksigner" sign --ks "$KEYSTORE_PATH" \
             --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KEY_PASS" \
             --ks-key-alias "$ALIAS" --out "build/$APK_NAME" build/aligned.apk
           "$BT/apksigner" verify --verbose "build/$APK_NAME"
