@@ -612,7 +612,7 @@ public final class MainActivity extends Activity implements LinkService.Listener
         });
     }
 
-    /** לחיצה ארוכה: השתקה, סימון כנקרא, ניקוי היסטוריה. */
+    /** לחיצה ארוכה: השתקה וסימון כנקרא. היסטוריה נשמרת ללא מחיקה מתוך התפריט. */
     private void menu(Store.Chat ch) {
         if (ChannelActivity.FEED.equals(ch.key)) {
             Sheet.create(this, "כל החדשות")
@@ -643,10 +643,6 @@ public final class MainActivity extends Activity implements LinkService.Listener
                     i.putExtra("chat", ch.key);
                     i.putExtra("pull", true);
                     startActivity(i);
-                })
-                .action(Sheet.glyph(this, Glyph.CLOSE, Ui.RED), "ניקוי היסטוריה", "מחיקת כל העדכונים בערוץ", Ui.RED, () -> {
-                    Store.get(this).clearChat(ch.key);
-                    refresh();
                 })
                 .show();
     }
