@@ -1057,7 +1057,6 @@ namespace Pushim
                 var root = Json.Obj(Json.Parse(Http(url)));
                 var msgs = Json.Arr(root == null ? null : (root.ContainsKey("messages") ? root["messages"] : null));
                 if (msgs == null || msgs.Length == 0) break;
-                bool older = false;
                 long min = long.MaxValue;
                 foreach (var o in msgs)
                 {
@@ -1068,7 +1067,7 @@ namespace Pushim
                     DateTime ts;
                     if (DateTime.TryParse(Json.Str(m, "timestamp"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out ts))
                         time = (long)(ts - new DateTime(1970, 1, 1)).TotalMilliseconds;
-                    if (time > 0 && time < cutoff) { older = true; continue; }
+                    if (time > 0 && time < cutoff) continue;
                     if (Json.Bool(m, "deleted", false) || Json.Bool(m, "is_ads", false)) continue;
                     string title, body;
                     Clean.Hagizra(Json.Str(m, "text"), out title, out body);
@@ -1076,7 +1075,7 @@ namespace Pushim
                     if (title.Length == 0 && body.Length == 0 && imgs.Length == 0) continue;
                     list.Add(new Item { Id = "h" + id, Src = "hagizra", Sub = "", Title = title, Text = body, Time = time > 0 ? time : NowMs(), Img = imgs });
                 }
-                if (older || min == long.MaxValue || (offset > 0 && min >= offset)) break;
+                if (min == long.MaxValue || (offset > 0 && min >= offset)) break;
                 offset = min;   // העמוד הבא: הודעות ישנות מהישנה ביותר כאן
             }
             return list;
@@ -1112,7 +1111,7 @@ namespace Pushim
                     if (text.Length == 0 && aimg.Length == 0) continue;
                     list.Add(new Item { Id = "a" + id, Src = "authenti", Sub = Json.Str(m, "source"), Title = "", Text = text, Time = time > 0 ? time : NowMs(), Img = aimg });
                 }
-                if (older || min == long.MaxValue || (before > 0 && min >= before)) break;
+                if (min == long.MaxValue || (before > 0 && min >= before)) break;
                 before = min;
             }
             return list;
