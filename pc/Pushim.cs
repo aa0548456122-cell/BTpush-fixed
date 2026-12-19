@@ -707,7 +707,7 @@ namespace Pushim
             else if (t == "backfill")
             {
                 string chat = Json.Str(d, "chat");
-                int hours = (int)Math.Max(1, Math.Min(168, Json.Long(d, "hours")));
+                int hours = (int)Math.Max(0, Json.Long(d, "hours"));
                 var th = new Thread(() => Backfill(chat, hours)) { IsBackground = true, Name = "backfill" };
                 th.Start();
             }
@@ -1008,14 +1008,14 @@ namespace Pushim
             }
         }
 
-        // ---------------- שאיבה: עדכונים אחרונים של ערוץ אחד, עד 3 ימים אחורה
+        // ---------------- שאיבה: עדכונים של ערוץ אחד; hours=0 פירושו כל ההיסטוריה הזמינה
 
         public void Backfill(string chat, int hours)
         {
-            long cutoff = NowMs() - hours * 3600000L;
+            long cutoff = hours <= 0 ? long.MinValue : NowMs() - hours * 3600000L;
             int sent = 0;
             string err = null;
-            Log("שאיבה של " + hours + " שעות אחורה: " + ChatTitle(chat));
+            Log(hours <= 0 ? "שאיבת כל ההיסטוריה הזמינה: " + ChatTitle(chat) : "שאיבה של " + hours + " שעות אחורה: " + ChatTitle(chat));
             try
             {
                 var items = new List<Item>();
@@ -1051,7 +1051,7 @@ namespace Pushim
         {
             var list = new List<Item>();
             long offset = 0;
-            for (int page = 0; page < 100; page++)
+            while (true)
             {
                 string url = "https://hagizra.news/api/v3/messages?limit=50" + (offset > 0 ? "&offset=" + offset + "&direction=older" : "");
                 var root = Json.Obj(Json.Parse(Http(url)));
@@ -1087,7 +1087,7 @@ namespace Pushim
             var list = new List<Item>();
             long before = 0;
             string src = Uri.EscapeDataString(channel);
-            for (int page = 0; page < 40; page++)
+            while (true)
             {
                 string url = "https://authenti.newsupdates.click/api/get_messages_optimized.php?source=" + src +
                     (before > 0 ? "&before_id=" + before : "&last_id=0") + "&limit=50";
