@@ -169,13 +169,11 @@ public final class SettingsActivity extends Activity {
 
     private void buildStorage() {
         LinearLayout k = section(null);
-        toggleRow(k, "לשמור עדכונים", "כשכבוי, הערוצים מתרוקנים כשהאפליקציה נסגרת", Prefs.save(this), this::onSaveToggled);
-        divider(k, 21);
-        keepValue = valueRow(k, "כמה זמן אחורה", v -> chooseKeep());
+        hint("שמירת ההודעות מופעלת תמיד. הודעות אינן נמחקות אוטומטית ואין הגבלת זמן לשמירה.");
+        keepValue = valueRow(k, "משך שמירה", null);
         keepRow = (View) keepValue.getParent();
-
-        LinearLayout d = section(null);
-        countValue = actionRow(d, "מחיקת כל העדכונים", Ui.RED, v -> confirmClear());
+        keepRow.setEnabled(false);
+        keepValue.setText("ללא הגבלה");
         hint("בתוך כל ערוץ אפשר לשאוב עדכונים ותמונות, כולל כל ההיסטוריה הזמינה ללא הגבלת זמן, בכפתור השאיבה שלמעלה.");
     }
 
@@ -239,9 +237,9 @@ public final class SettingsActivity extends Activity {
         }
         if (intervalValue != null) intervalValue.setText(Prefs.intervalName(this));
         if (keepValue != null) {
-            keepValue.setText(Prefs.keepName(this));
-            keepRow.setAlpha(Prefs.save(this) ? 1f : 0.4f);
-            keepRow.setEnabled(Prefs.save(this));
+            keepValue.setText("ללא הגבלה");
+            keepRow.setAlpha(1f);
+            keepRow.setEnabled(false);
         }
         if (countValue != null) countValue.setText(String.valueOf(Store.get(this).count()));
     }
