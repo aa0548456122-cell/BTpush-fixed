@@ -42,8 +42,8 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
 
     private static final String[] DAYS = {"ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"};
     private static final String[] MONTHS = {"בינואר", "בפברואר", "במרץ", "באפריל", "במאי", "ביוני", "ביולי", "באוגוסט", "בספטמבר", "באוקטובר", "בנובמבר", "בדצמבר"};
-    private static final int[] PULL_HOURS = {6, 12, 24, 48, 72, 168};
-    private static final String[] PULL_NAMES = {"6 השעות האחרונות", "12 השעות האחרונות", "יום אחרון", "יומיים אחרונים", "3 ימים אחרונים", "שבוע אחרון (7 ימים)"};
+    private static final int[] PULL_HOURS = {6, 12, 24, 48, 72, 168, 0};
+    private static final String[] PULL_NAMES = {"6 השעות האחרונות", "12 השעות האחרונות", "יום אחרון", "יומיים אחרונים", "3 ימים אחרונים", "שבוע אחרון (7 ימים)", "כל ההודעות – ללא הגבלת זמן"};
 
     private String chat, focusId;
     private final List<Object> rows = new ArrayList<>();
@@ -131,7 +131,7 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
         emptyCard.setBackgroundDrawable(Ui.round(0xF2FFFFFF, dp(18)));
         TextView et = Ui.center(Ui.text(this, "אין עדיין עדכונים בערוץ", 16, Ui.TG_NAME, true));
         emptyCard.addView(et, Ui.lp(-1, -2));
-        TextView es = Ui.center(Ui.text(this, "אפשר לשאוב מהמחשב את העדכונים האחרונים, עד 7 ימים אחורה", 14, Ui.TG_GRAY_TEXT, false));
+        TextView es = Ui.center(Ui.text(this, "אפשר לשאוב מהמחשב את העדכונים האחרונים, ללא הגבלת זמן", 14, Ui.TG_GRAY_TEXT, false));
         es.setPadding(0, dp(4), 0, dp(14));
         emptyCard.addView(es, Ui.lp(-1, -2));
         LinearLayout eb = Ui.row(this);
@@ -251,7 +251,7 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
     private final java.util.Set<String> bulkKeys = new java.util.HashSet<>();
 
     private void startImages(int hours) {
-        long cut = System.currentTimeMillis() - hours * 3600000L;
+        long cut = hours <= 0 ? Long.MIN_VALUE : System.currentTimeMillis() - hours * 3600000L;
         int n = 0;
         bulkKeys.clear();
         for (Item it : Store.get(this).channel(chat, Integer.MAX_VALUE)) {
@@ -303,7 +303,7 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
         pullStrip.setVisibility(View.VISIBLE);
         emptyCard.setVisibility(View.GONE);
         // אם המחשב לא ענה תוך דקה וחצי — מסתירים את הפס
-        handler.postDelayed(pullTimeout, 90000);
+        handler.postDelayed(pullTimeout, 1800000);
     }
 
     private final Runnable pullTimeout = () -> {
