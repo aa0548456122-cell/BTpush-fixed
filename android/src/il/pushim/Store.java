@@ -69,7 +69,6 @@ final class Store extends SQLiteOpenHelper {
         for (Item m : mem) if (m.id.equals(it.id)) return false;
         if (!Prefs.save(app)) {
             mem.add(0, it);
-            while (mem.size() > 300) mem.remove(mem.size() - 1);
             return true;
         }
         ContentValues v = new ContentValues();
