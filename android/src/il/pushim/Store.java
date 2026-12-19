@@ -206,15 +206,9 @@ final class Store extends SQLiteOpenHelper {
         return n;
     }
 
-    /** מוחק מה שישן מהזמן שנבחר בהגדרות. */
+    /** שמירת היסטוריה ללא הגבלת זמן: פעולת התחזוקה אינה מוחקת הודעות. */
     synchronized void purge() {
-        if (!Prefs.save(app)) return;
-        SQLiteDatabase db = getWritableDatabase();
-        int h = Prefs.keepHours(app);
-        if (h > 0) {
-            long cut = System.currentTimeMillis() - h * 3600000L;
-            db.delete("items", "time < ?", new String[]{String.valueOf(cut)});
-        }
+        // אין מחיקה אוטומטית של הודעות. ניקוי קבצי תמונה יתומים בלבד.
         cleanImages();
     }
 
