@@ -48,6 +48,8 @@ public final class LinkService extends Service {
     private volatile OutputStream out;
     private final Object writeLock = new Object();
     private volatile long lastRecv;
+    // Backfill can take longer than the normal idle timeout.
+    private volatile boolean backfillActive;
     private int backlog;
 
     static void start(Context c) {
@@ -191,6 +193,8 @@ public final class LinkService extends Service {
         LinkService s = self;
         if (s == null || state != CONNECTED) return false;
         try {
+            s.backfillActive = true;
+            s.lastRecv = System.currentTimeMillis();
             JSONObject o = new JSONObject();
             o.put("t", "backfill");
             o.put("chat", chat);
@@ -257,6 +261,7 @@ public final class LinkService extends Service {
             try { name = s.getRemoteDevice().getName(); } catch (Exception ignored) { }
             peer = name == null ? "" : name;
             backlog = 0;
+            backfillActive = false;
             setState(CONNECTED);
             sendConfig();
             BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8"));
@@ -273,6 +278,7 @@ public final class LinkService extends Service {
             if (conn == s) {
                 conn = null;
                 out = null;
+                backfillActive = false;
                 synchronized (imageQueue) { imageQueue.clear(); imagesInFlight = 0; }
                 if (!Images.loading.isEmpty()) { Images.loading.clear(); itemsChanged(); }
                 BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
@@ -360,6 +366,7 @@ public final class LinkService extends Service {
                 break;
             }
             case "backfill_done": {
+                backfillActive = false;
                 String chat = o.optString("chat");
                 int count = o.optInt("count", 0);
                 String err = o.has("error") ? o.optString("error") : null;
@@ -418,7 +425,7 @@ public final class LinkService extends Service {
     private final Runnable watchdog = new Runnable() {
         @Override
         public void run() {
-            if (conn != null && System.currentTimeMillis() - lastRecv > 75000) closeConn();
+            if (conn != null && !backfillActive && System.currentTimeMillis() - lastRecv > 75000) closeConn();
             main.postDelayed(this, 30000);
         }
     };
