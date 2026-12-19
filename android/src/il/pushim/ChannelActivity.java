@@ -254,7 +254,7 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
         long cut = System.currentTimeMillis() - hours * 3600000L;
         int n = 0;
         bulkKeys.clear();
-        for (Item it : Store.get(this).channel(chat, 1000000)) {
+        for (Item it : Store.get(this).channel(chat, Integer.MAX_VALUE)) {
             if (it.time < cut || it.imgCount() == 0) continue;
             for (int i = 0; i < it.imgCount(); i++) {
                 String k = it.id + "#" + i;
@@ -330,7 +330,7 @@ public final class ChannelActivity extends Activity implements LinkService.Liste
     // ---------------------------------------------------------------- תוכן
 
     private void reload() {
-        List<Item> items = feed ? Store.get(this).feed(1500) : Store.get(this).channel(chat, 1500);
+        List<Item> items = feed ? Store.get(this).feed(Integer.MAX_VALUE) : Store.get(this).channel(chat, Integer.MAX_VALUE);
         if (feed) { for (String k : newsChats()) Prefs.markRead(this, k); }
         else Prefs.markRead(this, chat);
         count = items.size();
